@@ -15,8 +15,8 @@ stability (`3.0`) and shared tooling (`5.0`).
 |---|---|
 | Projects with a recorded run | **4 of 4** |
 | Of which on real third-party data | **3 of 4** (the benchmark suite is synthetic by design) |
-| Tests across the four suites | **116** |
-| Most recent reportable run | 2026-09-09 |
+| Tests across the four suites | **117** |
+| Most recent reportable run | 2026-12-27 |
 
 ## Projects
 
@@ -24,8 +24,13 @@ stability (`3.0`) and shared tooling (`5.0`).
 |---|---|---|---|---|
 | [`1-decision-audit-framework/`](1-decision-audit-framework/) | Decision-Audit Framework | Statlog German Credit Data (UCI) | 2026-09-06 | 33 |
 | [`2-optimization-under-uncertainty/`](2-optimization-under-uncertainty/) | Optimization-Under-Uncertainty Library | Fama-French 10 industry daily returns | 2026-09-07 | 33 |
-| [`3-icu-triage-optimization/`](3-icu-triage-optimization/) | Multi-Objective ICU Triage Optimization | PhysioNet MIMIC-IV open-access demo | 2026-09-06 | 26 |
-| [`4-decision-benchmark-suite/`](4-decision-benchmark-suite/) | Decision-Framework Benchmark Suite | Closed-form tasks with exact oracles (synthetic by design) | 2026-09-09 | 24 |
+| [`3-icu-triage-optimization/`](3-icu-triage-optimization/) | Multi-Objective ICU Triage Optimization | PhysioNet MIMIC-IV open-access demo | 2026-12-27 | 27 |
+| [`4-decision-benchmark-suite/`](4-decision-benchmark-suite/) | Decision-Framework Benchmark Suite | Closed-form tasks with exact oracles (synthetic by design), plus a real MIMIC-IV demo track | 2026-12-27 | 24 |
+
+> **Correction, 27 December 2026 (version 1.1.0).** Projects 3 and 4 used a shared data
+> loader that filled some ICU charting gaps with later readings, and project 3 grouped its
+> split by stay rather than by patient. Both are fixed and re-run. Details are in each
+> `results/README.md`.
 
 ## Headline result
 

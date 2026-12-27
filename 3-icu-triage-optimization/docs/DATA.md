@@ -1,16 +1,15 @@
 # Data — Multi-Objective ICU Triage Optimization
 
-> **Not yet sourced.** Scale is the single most-tested claim in this portfolio.
-> State it here, and only state what the run log supports.
-
 | Field | Value |
 |---|---|
-| Target scale | MIMIC-IV / eICU cohorts, shared with repo 2.0 |
-| Actual scale achieved | _not yet run_ |
-| Source | _to be stated_ |
-| Licence / terms of use | _to be stated_ |
-| Vintage / as-of date | _to be stated_ |
-| Access requirements | _to be stated_ |
+| Source | PhysioNet MIMIC-IV clinical database demo (open access) |
+| Stays in file / built | 140 / 134 (6 too short) |
+| Patients | 97 |
+| Grid step | 0.5 h |
+| Gap rule | last charted value held; no later value used |
+| Licence | PhysioNet open-access demo; no credentialing required |
+| Run recorded | 2026-12-27T16:55:24+00:00 |
+| File hashes | `provenance` in `results/latest-real.json` |
 
 ## Rules for this folder
 
@@ -25,6 +24,6 @@
 
 ## Reproduction
 
-```
-# the exact command that pulls the stated universe
+```bash
+python -m data.fetch
 ```

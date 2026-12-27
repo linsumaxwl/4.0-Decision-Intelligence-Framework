@@ -1,5 +1,6 @@
 """Builds website/ from the last demo run."""
 from __future__ import annotations
+import json
 import pathlib
 from . import sitekit as sk
 
@@ -23,7 +24,36 @@ META = {
 }
 
 
+REAL_META = dict(META)
+REAL_META.update({
+    "tags": [("Pareto frontier", ""), ("hypervolume", ""),
+             ("capacity-constrained triage", ""), ("links to repo 2.0", ""),
+             ("real MIMIC-IV demo", "real")],
+    "banner": "Risk scores come from the ICU early-warning model in repo 2.0, trained on "
+              "the PhysioNet MIMIC-IV open-access demo (97 patients). The benefit values "
+              "in the triage section are simulated. No clinical conclusion follows.",
+    "datanote": "Built from results/latest-real.json and results/seed-sweep.json, both "
+                "computed on the PhysioNet MIMIC-IV open-access demo.",
+})
+
+
+def _sweep_note() -> str:
+    path = ROOT / "results" / "seed-sweep.json"
+    if not path.exists():
+        return ""
+    d = json.loads(path.read_text(encoding="utf8"))
+    n, s = len(d["seeds"]), d["summary"]["false_alert_reduction_pct"]
+    tbl = sk.table(["Required sensitivity", "Mean reduction", "Lowest", "Highest", "Splits with fewer"],
+                   [[f"{float(q):.0%}", f"{v['mean']:.1f}%", f"{v['min']:.1f}%",
+                     f"{v['max']:.1f}%", f"{v['splits_with_fewer']} of {n}"]
+                    for q, v in s.items()], numeric_cols=(1, 2, 3, 4))
+    return (f"<h3>The result to quote: {n} patient-level splits</h3>{tbl}"
+            "<p>The splits reuse the same patients, so the range is not a confidence "
+            "interval. The chart and table above show one split only.</p>")
+
+
 def build_site(results: dict) -> pathlib.Path:
+    real = not results.get("is_synthetic", True)
     po, hv, k = results["pooled"], results["hypervolume"], results["knee"]
     gov, tri = results["governance"], results["triage"]
 
@@ -110,8 +140,8 @@ def build_site(results: dict) -> pathlib.Path:
               numeric_cols=(1, 2, 3))}
     <div class="note">
       <h3>A single sweep is almost all frontier, and that is not a result</h3>
-      <p>All {results['n_operating_points']} model settings sit on their own frontier
-      here, and reporting that as a Pareto result would say nothing: while both
+      <p>{len(results['frontier'])} of {results['n_operating_points']} model settings sit on
+      their own frontier here, and reporting that as a Pareto result would say nothing: while both
       objectives are strictly moving, no setting can dominate another.</p>
       <p>The stronger version of that claim &mdash; that a single-score sweep can
       <em>never</em> produce a dominated point &mdash; is false, and two successive
@@ -122,15 +152,13 @@ def build_site(results: dict) -> pathlib.Path:
       false alerts is beaten by one with 99.8% sensitivity and no false alerts. The
       correct statement is that a dominated point on a single sweep always has a
       dominator tying it on one objective, which is now verified across a range of class
-      separations. This run shows none because neither objective saturates within the
-      swept range.</p>
+      separations.</p>
       <p>The question with content is what happens when the model's settings and the
       single-vital alarm's settings compete. Pooled,
       <strong>{po['baseline_points_dominated']} of {po['baseline_points_total']}</strong>
       baseline settings are beaten outright by some model setting — and
       <strong>{po['model_points_dominated']}</strong> model settings are beaten by some
-      baseline setting. The model dominates mostly, not everywhere, and the second
-      number is the one a paper would usually omit.</p>
+      baseline setting.</p>
     </div>
   </div>
 </section>
@@ -141,19 +169,19 @@ def build_site(results: dict) -> pathlib.Path:
     {gov_chart}
     {gov_tbl}
     <div class="note">
-      <h3>The benefit disappears exactly where governance sits</h3>
+      <h3>{"The advantage shrinks as the required sensitivity rises" if real else "The benefit disappears exactly where governance sits"}</h3>
       <p>Alerting policies are specified the way clinical governance specifies them: fix
       the sensitivity that will be accepted, then minimise alerts inside that
       constraint. Read the reduction column down. At 70% required sensitivity the model
       removes {gov['0.70']['false_alert_reduction_pct']:.1f}% of false alerts; at 80%,
       {gov['0.80']['false_alert_reduction_pct']:.1f}%; at 90%,
       {gov['0.90']['false_alert_reduction_pct']:.1f}%; and at 95% it is
-      {gov['0.95']['false_alert_reduction_pct']:.1f}% — no better than thresholding a
-      single vital sign.</p>
+      {gov['0.95']['false_alert_reduction_pct']:.1f}%.</p>
       <p>That matters more than the headline number, because 95% is the region real ICU
-      governance tends to demand. A model evaluated only at a convenient operating point
-      would look useful and would not be, and this is the analysis that shows it.</p>
+      governance tends to demand. A model should be judged there, not only at a
+      convenient operating point.</p>
     </div>
+    {_sweep_note() if real else ""}
   </div>
 </section>
 
@@ -188,7 +216,7 @@ def build_site(results: dict) -> pathlib.Path:
     <pre>cd 3-icu-triage-optimization
 pip install -r requirements.txt
 python -m pytest tests/ -q
-python -m src.demo</pre>
+python -m src.demo{" --real" if real else ""}</pre>
     <p>The demo imports the ICU early-warning model from repo 2.0 by file path, under
     its own module namespace, so both projects stay independently copyable. If repo 2.0
     is absent it falls back to synthetic scores and says so on this page.</p>
@@ -199,7 +227,7 @@ python -m src.demo</pre>
   <h2>What this does not establish</h2>
   <div class="stack">
     <ul class="tight">
-      <li>Scores come from a model trained on a synthetic cohort. Nothing here is a
+      <li>{"Scores come from a model trained on a small demonstration cohort" if real else "Scores come from a model trained on a synthetic cohort"}. Nothing here is a
       clinical result.</li>
       <li>Benefit-if-caught is generated, not measured. In reality it would come from
       an intervention-effect estimate, which is a harder problem than the ranking
@@ -214,4 +242,4 @@ python -m src.demo</pre>
   </div>
 </section>
 """
-    return sk.build(ROOT, META, body, results)
+    return sk.build(ROOT, REAL_META if real else META, body, results)

@@ -177,6 +177,9 @@ def test_frontier_results_runs_on_arbitrary_scores():
 
 def test_resample_never_looks_forward(tmp_path):
     grid = np.arange(0.0, 5.0, 1.0)
-    out = resample([(3.0, 120.0)], grid, default=None)
-    assert out[3] == 120.0
-    assert set(out[:3]) == {120.0}
+    out = resample([(3.0, 120.0)], grid, default=85.0)
+    assert out.tolist() == [85.0, 85.0, 85.0, 120.0, 120.0]
+    # Nor does it lean toward a later reading across a long gap.
+    grid = np.arange(0.0, 8.0, 1.0)
+    out = resample([(0.0, 100.0), (7.0, 60.0)], grid, default=85.0)
+    assert out.tolist() == [100.0] * 7 + [60.0]

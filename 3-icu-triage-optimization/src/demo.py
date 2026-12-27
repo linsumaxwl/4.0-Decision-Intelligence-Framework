@@ -174,6 +174,8 @@ def _scores_from_real_icu():
     X, y, groups, _ = m["dataset"].build(patients, event="hypotension",
                                          horizon_h=4.0)
     tr, te = m["dataset"].split_by_patient(groups, test_frac=0.3, seed=3)
+    if set(groups[tr]) & set(groups[te]):
+        raise RuntimeError("a patient is on both sides of the train/test split")
     if y[tr].sum() < 5 or y[te].sum() < 5:
         from data.datakit import FetchError
         raise FetchError(
@@ -186,7 +188,7 @@ def _scores_from_real_icu():
     p = mdl.predict_proba(X[te])[:, 1]
     key = m["dataset"].FEATURE_NAMES.index("map_mmhg")
     baseline = -X[te][:, key]
-    prov.update({"n_train_rows": int(len(tr)), "n_test_rows": int(len(te)),
+    prov.update({"n_train_rows": int(tr.sum()), "n_test_rows": int(te.sum()),
                  "n_test_events": int(y[te].sum()),
                  "test_event_rate": round(float(y[te].mean()), 5)})
     return y[te], p, baseline, "ICU early-warning model trained on MIMIC-IV demo", prov
@@ -221,8 +223,8 @@ def main_real() -> int:
         return 2
     pv = r["provenance"]
     print(f"source: {r['data_source']}")
-    print(f"{pv['n_patients_built'] if 'n_patients_built' in pv else pv['n_stays_built']} "
-          f"stays -> {pv['n_train_rows']:,} training rows, "
+    print(f"{pv['n_stays_built']} stays from {pv['n_patients_built']} patients "
+          f"-> {pv['n_train_rows']:,} training rows, "
           f"{pv['n_test_rows']:,} test rows, {pv['n_test_events']} events "
           f"({pv['test_event_rate']:.2%})")
     for k, v in pv["event_definitions"].items():
@@ -230,6 +232,9 @@ def main_real() -> int:
     _print_frontier(r)
     print("\n" + r["sample_size_caveat"])
     print("wrote results/latest-real.json")
+    from .site import build_site
+    build_site(r)
+    print("website/ rebuilt from this run")
     return 0
 
 

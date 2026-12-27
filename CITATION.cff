@@ -9,8 +9,8 @@ authors:
 - given-names: Wenke
   family-names: Du
   orcid: https://orcid.org/0009-0007-5579-234X
-version: 1.0.0
-date-released: '2026-11-09'
+version: 1.1.0
+date-released: '2026-12-27'
 license: Apache-2.0
 repository-code: https://github.com/linsumaxwl/4.0-decision-intelligence-framework
 url: https://github.com/linsumaxwl/4.0-decision-intelligence-framework

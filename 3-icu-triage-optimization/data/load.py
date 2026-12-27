@@ -22,11 +22,13 @@ def load_patients(cohort_module, root=ROOT, min_hours: float = 12.0):
     stays, prov = stay_series(root, min_hours=min_hours)
     patients = [
         cohort_module.Patient(
-            pid=s["stay_id"], times=s["times"], age=s["age"],
+            pid=s["stay_id"], subject=s["subject_id"], times=s["times"], age=s["age"],
             baseline_map=float(np.median(s["vitals"]["map_mmhg"])),
             vitals=s["vitals"], events=events_from_vitals(s["vitals"]))
         for s in stays
     ]
     prov = dict(prov)
+    prov["n_patients_built"] = len({s["subject_id"] for s in stays})
+    prov["grouping_key"] = "subject_id (the patient), not stay_id"
     prov["event_definitions"] = EVENT_DEFINITIONS
     return patients, prov

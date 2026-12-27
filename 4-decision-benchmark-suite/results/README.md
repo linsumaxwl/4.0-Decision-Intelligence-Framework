@@ -11,23 +11,27 @@ There is no `latest-real.json` in this project: the real track is stored inside 
 
 ## Measured result — real track
 
-Run `2026-09-09T18:36:24+00:00` · PhysioNet MIMIC-IV demo (hashes in
+Run `2026-12-27T16:55:20+00:00` · PhysioNet MIMIC-IV demo (hashes in
 `2-icu-early-warning/data/MANIFEST.json`) · event: hypotension (MAP < 65 mmHg)
 within 2 hours · split by subject, 48 train / 49 test, no overlap ·
-2,608 test decisions · cost: treat 1, miss 8
+2,610 test decisions · cost: treat 1, miss 8
 
-| Policy | Realised cost per decision | Excess over hindsight floor (0.7515) | Treat rate |
+| Policy | Realised cost per decision | Excess over hindsight floor (0.7548) | Treat rate |
 |---|---:|---:|---:|
-| calibrated logistic (Bayes cost rule) | 0.7623 | 0.0107 | 0.425 |
-| single threshold on MAP | 0.8194 | 0.0679 | 0.571 |
-| always treat | 1.0000 | 0.2485 | 1.000 |
-| never treat | 1.2331 | 0.4816 | 0.000 |
+| calibrated logistic (Bayes cost rule) | 0.7778 | 0.0230 | 0.434 |
+| single threshold on MAP | 0.8268 | 0.0720 | 0.499 |
+| always treat | 1.0000 | 0.2452 | 1.000 |
+| never treat | 1.2322 | 0.4774 | 0.000 |
 
-Calibration of the logistic model on the test split: ECE 0.0136.
+Calibration of the logistic model on the test split: ECE 0.0167.
 
 Named shift (train on one age group, test on the other, median age 63):
-trained on the younger group, cost rises from 0.549 to 1.432; trained on the
-older group, it falls from 0.873 to 0.644.
+trained on the younger group, cost rises from 0.508 to 1.433; trained on the
+older group, it falls from 0.893 to 0.647.
+
+**Correction, 27 December 2026.** The earlier run (9 September 2026) used a shared data
+loader that filled some charting gaps with later readings. It is fixed and the track is
+re-run. The ranking of the policies is unchanged.
 
 ## Synthetic tasks (method tests, not results)
 

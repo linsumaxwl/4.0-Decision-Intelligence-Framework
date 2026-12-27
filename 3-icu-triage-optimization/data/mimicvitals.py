@@ -3,14 +3,14 @@
 Shared by every project here that consumes ICU records, so the resampling rule
 is written down once. That rule is the part worth stating plainly:
 
-  Values are carried FORWARD, never backwards, and only for a bounded window.
-  A measurement taken at 14:00 must not appear at 13:00, because the clinician
-  did not have it then; and a blood pressure from four hours ago is not a
-  current blood pressure. Interpolating across a gap invents an observation
-  that nobody made.
+  A grid point holds the last value charted at or before that time. Nothing
+  later is ever used: a measurement taken at 14:00 must not appear at 13:00,
+  because the clinician did not have it then, and interpolating across a gap
+  would let the next reading leak into the hours before it.
 
-The single backwards step is the prefix before a stay's first observation,
-where no alternative exists and no future information is involved.
+Before a vital's first reading nothing is known, so a fixed population default
+stands in for it. In a long gap the held value can be old; that is a limit of
+the data, and it is stated rather than smoothed over.
 """
 from __future__ import annotations
 
@@ -41,7 +41,8 @@ PLAUSIBLE = {
 }
 
 STEP_H = 0.5
-CARRY_FORWARD_H = 2.0      # a 4-hour-old blood pressure is not a current one
+GAP_RULE = ("last charted value held until the next one; population default "
+            "before the first; no later value is used")
 
 
 def ages(f) -> dict:
@@ -98,33 +99,21 @@ def collect_events(f, stay_ids: set) -> dict:
 
 
 def resample(pairs, grid, default):
-    """Carry the last observation forward, but only for a bounded time.
+    """Hold the last observation until the next one; never look ahead.
 
-    Never interpolate: a value between two observations is information the
-    clinician did not have at that moment.
+    `pairs` is a time-sorted list of (hours, value). Grid points before the
+    first observation get `default`. Returns None if no observation falls
+    within the grid.
     """
-    out = np.full(len(grid), np.nan)
-    j = 0
-    last_t, last_v = None, None
+    out = np.full(len(grid), float(default))
+    j, seen = 0, False
     for i, t in enumerate(grid):
         while j < len(pairs) and pairs[j][0] <= t:
-            last_t, last_v = pairs[j]
+            last, seen = pairs[j][1], True
             j += 1
-        if last_v is not None and (t - last_t) <= CARRY_FORWARD_H:
-            out[i] = last_v
-    if np.isnan(out).all():
-        return None
-    # Leading gap before the first observation: back-fill with the first value.
-    # This is the one backwards step, and it is bounded to the pre-observation
-    # prefix, where no alternative exists.
-    first = np.flatnonzero(~np.isnan(out))
-    if len(first):
-        out[:first[0]] = out[first[0]]
-    idx = np.flatnonzero(np.isnan(out))
-    if len(idx):
-        good = np.flatnonzero(~np.isnan(out))
-        out[idx] = np.interp(idx, good, out[good])
-    return out
+        if seen:
+            out[i] = last
+    return out if seen else None
 
 
 def require_cache(root):
@@ -203,7 +192,7 @@ def stay_series(root, min_hours: float = 12.0, max_stays: int = 0):
         "database": f"PhysioNet {PROJECT} (open access)",
         "n_stays_in_file": len(rows), "n_stays_built": len(stays),
         "skipped": skipped, "grid_step_hours": STEP_H,
-        "carry_forward_limit_hours": CARRY_FORWARD_H,
+        "gap_rule": GAP_RULE,
         "cohort_is_a_demonstration_not_a_study": True,
         "files": {k: {"sha256": v["sha256"][:16],
                       "retrieved_utc": v.get("retrieved_utc"),
